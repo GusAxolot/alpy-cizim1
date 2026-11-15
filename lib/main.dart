@@ -53,11 +53,20 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _pick() async {
     final x = await ImagePicker().pickImage(source: ImageSource.gallery);
     if (x == null || !mounted) return;
-    await Navigator.push(
+    final done = await Navigator.push<bool>(
       context,
       MaterialPageRoute(builder: (_) => DrawScreen(path: x.path)),
     );
-    _loadCount();
+    if (done == true) await _increment();
+  }
+
+  Future<void> _increment() async {
+    if (!mounted) return;
+    setState(() => _count++);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt('count', _count);
+    } catch (_) {}
   }
 
   @override
@@ -190,11 +199,8 @@ class _DrawScreenState extends State<DrawScreen> {
         ],
       ),
     );
-    if (ok != true) return;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('count', (prefs.getInt('count') ?? 0) + 1);
-    if (!mounted) return;
-    Navigator.pop(context);
+    if (ok != true || !mounted) return;
+    Navigator.of(context).pop(true);
   }
 
   Widget _cameraLayer() {
